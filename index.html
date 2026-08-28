@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Academy 學習與進度追蹤系統</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        claude: {
+                            50: '#fdf8f6',
+                            100: '#f2e8e5',
+                            500: '#da7756', // Claude Accent Terracotta
+                            600: '#cc5a37',
+                            900: '#2b2320',
+                        },
+                        darkbg: '#121214',
+                        darkcard: '#1a1a1e',
+                        darkborder: '#2a2a30'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #0f0f11;
+            color: #e4e4e7;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #1a1a1e;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col custom-scrollbar">
+
+    <!-- Header Navigation -->
+    <header class="border-b border-darkborder bg-darkcard/80 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-lg bg-claude-500 flex items-center justify-center font-bold text-white shadow-lg shadow-claude-500/20">
+                    C
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        Claude Academy <span class="text-xs px-2 py-0.5 rounded bg-claude-500/10 text-claude-500 border border-claude-500/20 font-medium">繁體中文學習地圖</span>
+                    </h1>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <button id="reset-btn" class="text-xs text-zinc-400 hover:text-rose-400 transition flex items-center gap-1 px-3 py-1.5 rounded-md hover:bg-zinc-800">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 重置進度
+                </button>
+                <a href="https://academy.claude.com" target="_blank" rel="noopener noreferrer" class="text-xs font-medium bg-claude-500 hover:bg-claude-600 text-white px-3.5 py-1.5 rounded-md transition flex items-center gap-1.5 shadow-md shadow-claude-500/20">
+                    前往官方平台 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- Top Dashboard Metrics -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <!-- Overall Progress Card -->
+            <div class="bg-darkcard border border-darkborder p-5 rounded-xl flex flex-col justify-between relative overflow-hidden">
+                <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-claude-500/5 rounded-full blur-xl"></div>
+                <div>
+                    <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">總學習進度</span>
+                    <div class="flex items-baseline gap-2 mt-2">
+                        <span id="stat-progress-pct" class="text-3xl font-extrabold text-white">0%</span>
+                        <span id="stat-progress-detail" class="text-xs text-zinc-400">(0/400 單元)</span>
+                    </div>
+                </div>
+                <div class="w-full bg-zinc-800 rounded-full h-2 mt-4 overflow-hidden">
+                    <div id="stat-progress-bar" class="bg-gradient-to-r from-claude-500 to-amber-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Completed Courses -->
+            <div class="bg-darkcard border border-darkborder p-5 rounded-xl flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">已完成課程</span>
+                    <div id="stat-completed-courses" class="text-3xl font-extrabold text-white mt-1">0 / 22</div>
+                    <span class="text-xs text-emerald-400 mt-1 inline-block" id="stat-courses-pct">完成率 0%</span>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                    <i data-lucide="book-open-check" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Quiz Pass Rate -->
+            <div class="bg-darkcard border border-darkborder p-5 rounded-xl flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">測驗通過狀況</span>
+                    <div id="stat-passed-quizzes" class="text-3xl font-extrabold text-white mt-1">0 / 22</div>
+                    <span class="text-xs text-amber-400 mt-1 inline-block">通過所有測驗即可解鎖徽章</span>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Badges Earned -->
+            <div class="bg-darkcard border border-darkborder p-5 rounded-xl flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">獲得完課徽章</span>
+                    <div id="stat-badges" class="text-3xl font-extrabold text-white mt-1">0</div>
+                    <span class="text-xs text-claude-500 mt-1 inline-block">Completion Badges</span>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-claude-500/10 border border-claude-500/20 flex items-center justify-center text-claude-500">
+                    <i data-lucide="award" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls: Search & Category Tabs -->
+        <div class="flex flex-col md:flex-row gap-4 items-center justify-between border-b border-darkborder pb-5">
+            <!-- Category Tabs -->
+            <div class="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0" id="category-tabs">
+                <button data-cat="all" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-claude-500 text-white transition shadow-sm">
+                    全部課程 (22)
+                </button>
+                <button data-cat="start" class="tab-btn px-4 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                    1. 開始使用 (4)
+                </button>
+                <button data-cat="product" class="tab-btn px-4 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                    2. 產品進階 (5)
+                </button>
+                <button data-cat="master" class="tab-btn px-4 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                    3. 精通 AI 素養 (10)
+                </button>
+                <button data-cat="api" class="tab-btn px-4 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                    4. API 開發 (3)
+                </button>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="relative w-full md:w-64">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-500"></i>
+                <input type="text" id="search-input" placeholder="搜尋課程、關鍵字..." class="w-full bg-darkcard border border-darkborder pl-9 pr-4 py-2 rounded-lg text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-claude-500 transition">
+            </div>
+        </div>
+
+        <!-- Recommended Learning Path Notice -->
+        <div class="bg-gradient-to-r from-zinc-900 via-zinc-900 to-zinc-900/50 border border-darkborder p-4 rounded-xl flex items-start gap-3">
+            <div class="p-2 rounded-lg bg-claude-500/10 text-claude-500 mt-0.5">
+                <i data-lucide="compass" class="w-5 h-5"></i>
+            </div>
+            <div class="text-xs space-y-1">
+                <h4 class="font-semibold text-zinc-200">建議學習順序指引：</h4>
+                <p class="text-zinc-400 leading-relaxed">
+                    根據《數位時代》建議，全站內容龐大，<strong class="text-zinc-200">不建議從頭按順序吃完</strong>。非技術人員建議先修 <span class="text-claude-500">Claude 101</span> 與 <span class="text-claude-500">AI 流暢度</span>；欲打造 Agent 者重點修習 <span class="text-claude-500">MCP 系列</span>與<span class="text-claude-500">子代理</span>；工程師則建議直奔 <span class="text-claude-500">Claude Code</span> 與 <span class="text-claude-500">API 開發</span>。
+                </p>
+            </div>
+        </div>
+
+        <!-- Course Cards Grid -->
+        <div id="course-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Cards will be dynamically rendered via JS -->
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-darkborder bg-darkcard py-6 text-center text-xs text-zinc-500 mt-12">
+        <p>資料來源：Anthropic Claude Academy 官方課程平台 | 繁體中文網頁追蹤系統</p>
+    </footer>
+
+    <!-- JS Logic -->
+    <script>
+        // 22 門課程完整資料庫
+        const coursesData = [
+            // 分類一：開始使用 Claude
+            {
+                id: 'claude-101',
+                title: 'Claude 101',
+                category: 'start',
+                categoryName: '開始使用 Claude',
+                units: 14,
+                desc: '完全零基礎入門首選！教你 Prompt 提問技巧、用 Projects 整理素材，以及 Artifacts 與 Skills 的實際對應需求。',
+                url: 'https://academy.claude.com',
+                recommended: true,
+                lang: '繁體中文'
+            },
+            {
+                id: 'claude-code-101',
+                title: 'Claude Code 101',
+                category: 'start',
+                categoryName: '開始使用 Claude',
+                units: 13,
+                desc: '學習如何運用 Claude Code 終端機指令工具輔助程式開發、重構與程式碼解析基礎。',
+                url: 'https://academy.claude.com',
+                lang: '繁體中文'
+            },
+            {
+                id: 'claude-cowork-intro',
+                title: 'Claude Cowork 簡介',
+                category: 'start',
+                categoryName: '開始使用 Claude',
+                units: 15,
+                desc: '介紹 Claude 團隊協作功能，如何在組織內部共享 Project、Prompt 範本與知識庫。',
+                url: 'https://academy.claude.com',
+                lang: '繁體中文'
+            },
+            {
+                id: 'claude-platform-101',
+                title: 'Claude Platform 101',
+                category: 'start',
+                categoryName: '開始使用 Claude',
+                units: 14,
+                desc: '介紹 Anthropic Developer Console、API Keys 管理、Usage Limit 與後台基礎運作機制。',
+                url: 'https://academy.claude.com',
+                lang: '僅提供英文版'
+            },
+
+            // 分類二：了解 Claude 產品 (進階應用)
+            {
+                id: 'claude-code-in-action',
+                title: 'Claude Code 實戰',
+                category: 'product',
+                categoryName: '了解 Claude 產品',
+                units: 10,
+                desc: '針對程式開發者的深度實戰，包含複雜專案架構改寫、Automated Loop 迴圈設計與除錯處理。',
+                url: 'https://academy.claude.com',
+                lang: '繁體中文'
+            },
+            {
+                id: 'mcp-intro',
+                title: 'MCP 簡介',
+                category: 'product',
+                categoryName: '了解 Claude 產品',
+                units: 11,
+                desc: 'Model Context Protocol (MCP) 架構入門，了解如何將 Claude 與在地資料庫與外部 API 無縫連結。',
+                url: 'https://academy.claude.com',
+                recommended: true,
+                lang: '繁體中文'
+            },
+            {
+                id: 'mcp-advanced',
+                title: 'MCP：進階主題',
+                category: 'product',
+                categoryName: '了解 Claude 產品',
+                units: 12,
+                desc: '深入處理 Sampling、進度即時通知、檔案系統存取權限與實際生產環境部署問題。',
+                url: 'https://academy.claude.com',
+                lang: '繁體中文'
+            },
+            {
+                id: 'sub-agents-intro',
+                title: '子代理入門 (Sub-Agents)',
+                category: 'product',
+                categoryName: '了解 Claude 產品',
+                units: 4,
+                desc: '短小精悍的實用課程！學習如何把龐大複雜的任務，拆解並交由多個子代理分別完成。',
+                url: 'https://academy.claude.com',
+                lang: '繁體中文'
+            },
+            {
+                id: 'agent-skills-intro',
+                title: '代理技能簡介 (Agent Skills)',
+                category: 'product',
+                categoryName: '了解 Claude 產品',
+                units: 6,
+                desc: '學習如何定義、封裝與調用 AI Agent 的自訂技能，提升自動化決策效率。',
+                url: 'https://academy.claude.com',
+                lang: '繁體中文'
+            },
+
+            // 分類三：精通 AI (AI 流暢度素養)
+            {
+                id: 'ai-fluency-framework',
+                title: 'AI 流暢度：框架與基礎',
+                category: 'master',
+                categoryName: '精通 AI 素養',
+                units: 15,
+                desc: '核心 4D 框架：Delegation(授權)、Description(描述)、Discernment(判斷)、Diligence(查核)。',
+                url: 'https://academy.claude.com',
+                recommended: true,
+                lang: '繁體中文'
+            },
+            {
+                id: 'ai-capabilities-limits',
+                title: 'AI 能力與限制',
+                category: 'master',
+                categoryName: '精通 AI 素養',
+                units: 14,
+                desc: '理解模型底層如何運作、為什麼會產生幻覺與偏見，以及人機協作的查核機制。',
+                url: 'https://academy.claude.com',
+                lang: '繁體中文'
+            },
+            {
+                id: 'teaching-ai-fluency',
+                title: '教授 AI 流暢度',
+                category: 'master',
+                categoryName: '精通 AI 素養',
+                units: 8,
+                desc: '適合主管與培訓師，教你如何在組織或團隊內部推廣 AI 協作能力與制定規範。',
+                url: 'https://academy.claude.com',
+                lang: '繁體中文'
+            },
+            // 情境對象版 7 門
+            { id: 'ai-builders', title: 'AI 流暢度：建構者版', category: 'master', categoryName: '精通 AI 素養', units: 10, desc: '專為產品經理與開發者設計的 4D 協作案例與實務應用。', url: 'https://academy.claude.com', lang: '繁體中文' },
+            { id: 'ai-educators', title: 'AI 流暢度：教育工作者版', category: 'master', categoryName: '精通 AI 素養', units: 5, desc: '如何將 Claude 融入教學設計、作業出題與學生輔導。', url: 'https://academy.claude.com', lang: '繁體中文' },
+            { id: 'ai-pk12-edu', title: 'AI 流暢度：pK-12 教育者版', category: 'master', categoryName: '精通 AI 素養', units: 11, desc: '中小學教育場景下的 AI 安全與啟發式學習應用。', url: 'https://academy.claude.com', lang: '繁體中文' },
+            { id: 'ai-pk12-trainers', title: 'AI 流暢度：pK-12 培訓講師版', category: 'master', categoryName: '精通 AI 素養', units: 4, desc: '培訓中小學教師使用 AI 工具的課程設計與心法。', url: 'https://academy.claude.com', lang: '繁體中文' },
+            { id: 'ai-nonprofit', title: 'AI 流暢度：非營利組織版', category: 'master', categoryName: '精通 AI 素養', units: 10, desc: '針對資源有限的 NGO，如何透過 AI 自動化提高社會影響力。', url: 'https://academy.claude.com', lang: '繁體中文' },
+            { id: 'ai-smb', title: 'AI 流暢度：小型企業版', category: 'master', categoryName: '精通 AI 素養', units: 10, desc: '小資企業/創業家如何運用 AI 進行客服、行銷與流程精簡。', url: 'https://academy.claude.com', lang: '繁體中文' },
+            { id: 'ai-students', title: 'AI 流暢度：學生版', category: 'master', categoryName: '精通 AI 素養', units: 6, desc: '引導學生正確運用 AI 輔助學習、文獻整理與批判性思考。', url: 'https://academy.claude.com', lang: '繁體中文' },
+
+            // 分類四：使用 API 開發
+            {
+                id: 'claude-api-dev',
+                title: '使用 Claude API 進行開發',
+                category: 'api',
+                categoryName: '使用 API 開發',
+                units: 75,
+                desc: '官方完整 API 實戰大課！涵蓋 Prompt Engineering、Tool Use、Vision 與代碼整合。',
+                url: 'https://academy.claude.com',
+                recommended: true,
+                lang: '繁體中文'
+            },
+            {
+                id: 'claude-amazon-bedrock',
+                title: 'Claude 與 Amazon Bedrock',
+                category: 'api',
+                categoryName: '使用 API 開發',
+                units: 73,
+                desc: '適合 AWS 企業用戶，學習如何在 Bedrock 上調用 Claude API 與權限管控。',
+                url: 'https://academy.claude.com',
+                lang: '繁體中文'
+            },
+            {
+                id: 'claude-vertex-ai',
+                title: '透過 Vertex AI 使用 Claude',
+                category: 'api',
+                categoryName: '使用 API 開發',
+                units: 75,
+                desc: '適合 GCP 企業用戶，掌握 Google Cloud Vertex AI 上的 Claude 模型部署與調優。',
+                url: 'https://academy.claude.com',
+                lang: '繁體中文'
+            }
+        ];
+
+        // 本地儲存 Key
+        const STORAGE_KEY = 'claude_academy_tracker_v1';
+
+        // 預設使用者狀態
+        let userProgress = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+            completedUnits: {}, // { courseId: count }
+            quizPassed: {},     // { courseId: boolean }
+            badgeEarned: {},    // { courseId: boolean }
+            notes: {}           // { courseId: string }
+        };
+
+        let currentCategory = 'all';
+        let searchQuery = '';
+
+        // 保存進度至 LocalStorage
+        function saveProgress() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(userProgress));
+            updateDashboardMetrics();
+        }
+
+        // 計算與渲染頂部指標
+        function updateDashboardMetrics() {
+            const totalUnitsPossible = coursesData.reduce((acc, c) => acc + c.units, 0); // ~400
+            let currentCompletedUnits = 0;
+            let completedCoursesCount = 0;
+            let passedQuizzesCount = 0;
+            let totalBadgesCount = 0;
+
+            coursesData.forEach(c => {
+                const unitsDone = userProgress.completedUnits[c.id] || 0;
+                currentCompletedUnits += unitsDone;
+
+                if (unitsDone >= c.units) {
+                    completedCoursesCount++;
+                }
+                if (userProgress.quizPassed[c.id]) {
+                    passedQuizzesCount++;
+                }
+                if (userProgress.badgeEarned[c.id]) {
+                    totalBadgesCount++;
+                }
+            });
+
+            const overallPct = Math.round((currentCompletedUnits / totalUnitsPossible) * 100);
+            const coursePct = Math.round((completedCoursesCount / coursesData.length) * 100);
+
+            // 更新 DOM
+            document.getElementById('stat-progress-pct').innerText = `${overallPct}%`;
+            document.getElementById('stat-progress-detail').innerText = `(${currentCompletedUnits} / ${totalUnitsPossible} 單元)`;
+            document.getElementById('stat-progress-bar').style.width = `${overallPct}%`;
+
+            document.getElementById('stat-completed-courses').innerText = `${completedCoursesCount} / ${coursesData.length}`;
+            document.getElementById('stat-courses-pct').innerText = `完課率 ${coursePct}%`;
+
+            document.getElementById('stat-passed-quizzes').innerText = `${passedQuizzesCount} / ${coursesData.length}`;
+            document.getElementById('stat-badges').innerText = totalBadgesCount;
+        }
+
+        // 渲染課程卡片列表
+        function renderCourses() {
+            const grid = document.getElementById('course-grid');
+            grid.innerHTML = '';
+
+            const filtered = coursesData.filter(c => {
+                const matchCat = currentCategory === 'all' || c.category === currentCategory;
+                const matchSearch = c.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                                    c.desc.toLowerCase().includes(searchQuery.toLowerCase());
+                return matchCat && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 text-center text-zinc-500">
+                        <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+                        <p class="text-sm">沒有找到符合條件的課程</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            filtered.forEach(course => {
+                const unitsDone = userProgress.completedUnits[course.id] || 0;
+                const isCompleted = unitsDone >= course.units;
+                const isQuizPassed = !!userProgress.quizPassed[course.id];
+                const hasBadge = !!userProgress.badgeEarned[course.id];
+                const noteText = userProgress.notes[course.id] || '';
+
+                const card = document.createElement('div');
+                card.className = `bg-darkcard border ${isCompleted ? 'border-emerald-500/30' : 'border-darkborder'} p-5 rounded-xl flex flex-col justify-between hover:border-zinc-700 transition relative group`;
+
+                card.innerHTML = `
+                    <div>
+                        <!-- Header & Badges -->
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <span class="text-[10px] font-semibold tracking-wider px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">
+                                ${course.categoryName}
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                ${course.recommended ? '<span class="text-[10px] bg-claude-500/10 text-claude-500 border border-claude-500/20 px-1.5 py-0.5 rounded font-medium">推薦首選</span>' : ''}
+                                <span class="text-[10px] bg-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded">${course.lang}</span>
+                            </div>
+                        </div>
+
+                        <!-- Course Title -->
+                        <h3 class="text-base font-bold text-white group-hover:text-claude-500 transition flex items-center justify-between">
+                            ${course.title}
+                            ${isCompleted ? '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 inline ml-1"></i>' : ''}
+                        </h3>
+
+                        <!-- Description -->
+                        <p class="text-xs text-zinc-400 mt-2 line-clamp-2 leading-relaxed">
+                            ${course.desc}
+                        </p>
+
+                        <!-- Units Progress Bar -->
+                        <div class="mt-4 pt-3 border-t border-darkborder/50">
+                            <div class="flex justify-between items-center text-xs mb-1.5">
+                                <span class="text-zinc-400">學習進度 (${unitsDone}/${course.units} 單元)</span>
+                                <span class="font-medium text-zinc-200">${Math.round((unitsDone/course.units)*100)}%</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="range" min="0" max="${course.units}" value="${unitsDone}" 
+                                    class="w-full accent-claude-500 h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer unit-slider" 
+                                    data-id="${course.id}">
+                            </div>
+                        </div>
+
+                        <!-- Quiz & Badge Checklist -->
+                        <div class="mt-4 bg-zinc-900/60 p-2.5 rounded-lg border border-darkborder/40 space-y-2">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs text-zinc-300">
+                                <input type="checkbox" data-id="${course.id}" class="quiz-check w-3.5 h-3.5 rounded bg-zinc-800 border-zinc-700 text-claude-500 focus:ring-0" ${isQuizPassed ? 'checked' : ''}>
+                                <span class="${isQuizPassed ? 'text-emerald-400 font-medium' : ''}">通過隨堂與期末測驗</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-xs text-zinc-300">
+                                <input type="checkbox" data-id="${course.id}" class="badge-check w-3.5 h-3.5 rounded bg-zinc-800 border-zinc-700 text-amber-500 focus:ring-0" ${hasBadge ? 'checked' : ''}>
+                                <span class="${hasBadge ? 'text-amber-400 font-medium flex items-center gap-1' : ''}">
+                                    已領取 Completion Badge <i data-lucide="award" class="w-3 h-3"></i>
+                                </span>
+                            </label>
+                        </div>
+
+                        <!-- Notes Section (Collapsible) -->
+                        <div class="mt-3">
+                            <details class="text-xs text-zinc-400">
+                                <summary class="cursor-pointer hover:text-zinc-200 flex items-center gap-1 select-none py-1">
+                                    <i data-lucide="file-text" class="w-3 h-3"></i> 課程筆記 / 隨堂紀錄
+                                </summary>
+                                <textarea data-id="${course.id}" placeholder="在此記錄學習重點、範例或提示詞..." class="note-input w-full mt-2 bg-zinc-900 border border-darkborder p-2 rounded text-xs text-zinc-200 focus:outline-none focus:border-claude-500 h-16 resize-none">${noteText}</textarea>
+                            </details>
+                        </div>
+                    </div>
+
+                    <!-- Action Button -->
+                    <div class="mt-5 pt-3 border-t border-darkborder flex items-center justify-between gap-2">
+                        <button data-id="${course.id}" class="quick-complete-btn text-xs px-2.5 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition">
+                            ${isCompleted ? '標示未完成' : '標示全課完成'}
+                        </button>
+
+                        <a href="${course.url}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium bg-claude-500/10 hover:bg-claude-500 hover:text-white text-claude-500 px-3 py-1.5 rounded transition flex items-center gap-1 border border-claude-500/20">
+                            前往上課 <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            // 重新初始化圖標與監聽器
+            lucide.createIcons();
+            attachEventListeners();
+        }
+
+        // 綁定動態事件
+        function attachEventListeners() {
+            // 單元進度 Slider
+            document.querySelectorAll('.unit-slider').forEach(slider => {
+                slider.addEventListener('input', (e) => {
+                    const id = e.target.dataset.id;
+                    const val = parseInt(e.target.value);
+                    userProgress.completedUnits[id] = val;
+                    saveProgress();
+                    renderCourses();
+                });
+            });
+
+            // 測驗勾選
+            document.querySelectorAll('.quiz-check').forEach(chk => {
+                chk.addEventListener('change', (e) => {
+                    const id = e.target.dataset.id;
+                    userProgress.quizPassed[id] = e.target.checked;
+                    saveProgress();
+                });
+            });
+
+            // 徽章勾選
+            document.querySelectorAll('.badge-check').forEach(chk => {
+                chk.addEventListener('change', (e) => {
+                    const id = e.target.dataset.id;
+                    userProgress.badgeEarned[id] = e.target.checked;
+                    saveProgress();
+                });
+            });
+
+            // 筆記自動保存
+            document.querySelectorAll('.note-input').forEach(textarea => {
+                textarea.addEventListener('input', (e) => {
+                    const id = e.target.dataset.id;
+                    userProgress.notes[id] = e.target.value;
+                    saveProgress();
+                });
+            });
+
+            // 快速完成按鈕
+            document.querySelectorAll('.quick-complete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.target.dataset.id;
+                    const course = coursesData.find(c => c.id === id);
+                    const currentUnits = userProgress.completedUnits[id] || 0;
+
+                    if (currentUnits >= course.units) {
+                        userProgress.completedUnits[id] = 0;
+                        userProgress.quizPassed[id] = false;
+                        userProgress.badgeEarned[id] = false;
+                    } else {
+                        userProgress.completedUnits[id] = course.units;
+                        userProgress.quizPassed[id] = true;
+                    }
+                    saveProgress();
+                    renderCourses();
+                });
+            });
+        }
+
+        // 分類 Tab 切換
+        document.getElementById('category-tabs').addEventListener('click', (e) => {
+            const btn = e.target.closest('.tab-btn');
+            if (!btn) return;
+
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.className = 'tab-btn px-4 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition';
+            });
+
+            btn.className = 'tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-claude-500 text-white transition shadow-sm';
+            currentCategory = btn.dataset.cat;
+            renderCourses();
+        });
+
+        // 搜尋監聽
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            renderCourses();
+        });
+
+        // 重置進度按鈕
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            if (confirm('確定要清空所有的上課紀錄與筆記嗎？此動作無法復原。')) {
+                userProgress = {
+                    completedUnits: {},
+                    quizPassed: {},
+                    badgeEarned: {},
+                    notes: {}
+                };
+                saveProgress();
+                renderCourses();
+            }
+        });
+
+        // 初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateDashboardMetrics();
+            renderCourses();
+        });
+    </script>
+</body>
+</html>
